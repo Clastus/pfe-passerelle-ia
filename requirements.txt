@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+streamlit
+google-genai
+tiktoken
+numpy
+python-dotenv
+requests
+pydantic
