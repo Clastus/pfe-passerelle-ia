@@ -9,6 +9,11 @@ import streamlit as st
 API_URL = "http://127.0.0.1:8000"
 HISTORY_FILE = "history.json"
 
+# Transmet le secret Streamlit Cloud vers les variables d'environnement
+# AVANT de démarrer le sous-processus FastAPI (uvicorn)
+if "GEMINI_API_KEY" in st.secrets:
+    os.environ["GEMINI_API_KEY"] = st.secrets["GEMINI_API_KEY"]
+
 st.set_page_config(
     page_title="PFE - Optimiseur de Prompts IA", page_icon="⚡", layout="wide"
 )
@@ -20,6 +25,10 @@ def start_backend():
     try:
         requests.get(f"{API_URL}/docs", timeout=1)
     except Exception:
+        env = os.environ.copy()
+        if "GEMINI_API_KEY" in st.secrets:
+            env["GEMINI_API_KEY"] = st.secrets["GEMINI_API_KEY"]
+
         subprocess.Popen(
             [
                 sys.executable,
@@ -30,7 +39,8 @@ def start_backend():
                 "127.0.0.1",
                 "--port",
                 "8000",
-            ]
+            ],
+            env=env,
         )
         for _ in range(15):
             try:
