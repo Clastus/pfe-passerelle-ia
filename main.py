@@ -18,14 +18,7 @@ app = FastAPI(title="Passerelle d'Optimisation de Prompts")
 api_token = os.getenv("GEMINI_API_KEY", "").strip()
 print(f"[INIT] GEMINI_API_KEY présente : {bool(api_token)} (préfixe: {api_token[:6] if api_token else 'VIDE'})", flush=True)
 
-if api_token.startswith("AQ."):
-    gemini_client = genai.Client(
-        http_options=types.HttpOptions(
-            headers={"Authorization": f"Bearer {api_token}"}
-        )
-    )
-else:
-    gemini_client = genai.Client(api_key=api_token)
+gemini_client = genai.Client(api_key=api_token)
 
 OPTIMIZER_MODEL = "gemini-2.5-flash-lite"
 EMBEDDING_MODEL = "text-embedding-004"
