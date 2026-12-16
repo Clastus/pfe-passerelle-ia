@@ -16,6 +16,7 @@ load_dotenv(override=True)
 app = FastAPI(title="Passerelle d'Optimisation de Prompts")
 
 api_token = os.getenv("GEMINI_API_KEY", "").strip()
+print(f"[INIT] GEMINI_API_KEY présente : {bool(api_token)} (préfixe: {api_token[:6] if api_token else 'VIDE'})", flush=True)
 
 if api_token.startswith("AQ."):
     gemini_client = genai.Client(
@@ -107,7 +108,8 @@ def get_embedding(text: str) -> list[float]:
             contents=text,
         )
         return res.embeddings[0].values
-    except Exception:
+    except Exception as e:
+        print(f"ERREUR GEMINI (embedding) : {e}", flush=True)
         words = re.findall(r"\w+", text.lower())
         vec = np.zeros(128)
         for w in words:
@@ -131,7 +133,6 @@ def local_rule_optimizer(safe_prompt: str) -> dict:
     cleaned = safe_prompt.strip()
     improvements = []
 
-    # 1. Suppression des tournures conversationnelles, argot, politesse et tics de fin de phrase
     conversational_patterns = [
         r"\b(bonjour|bonsoir|salut|coucou|hello|hey|wsh|wech|yo|frère|mec|bg)\b[,!?\s]*",
         r"\b(s'il te pla[îi]t|s'il vous pla[îi]t|stp|svp|merci d'avance|merci beaucoup|merci)\b[,!?\s]*",
@@ -149,7 +150,6 @@ def local_rule_optimizer(safe_prompt: str) -> dict:
     if len(cleaned) < len(before_step):
         improvements.append("Suppression des tournures orales, tics de langage et politesse")
 
-    # 2. Remplacement des formulations floues et passage à l'impératif
     replacements = [
         (r"^donner?\s+(moi\s+)?", "Liste "),
         (r"^expliquer?\s+", "Explique "),
@@ -172,7 +172,6 @@ def local_rule_optimizer(safe_prompt: str) -> dict:
     if cleaned != before_step:
         improvements.append("Remplacement des termes vagues par un vocabulaire précis")
 
-    # 3. Suppression des articles et mots de liaison superflus
     before_step = cleaned
     cleaned = re.sub(
         r"\b(des|les|du|de la|de l'|une|un|pour la|pour le|liée à l'|liée au)\b\s+",
@@ -192,7 +191,6 @@ def local_rule_optimizer(safe_prompt: str) -> dict:
     if "[" in cleaned and "]" in cleaned:
         improvements.append("Préservation intégrale des jetons d'anonymisation RGPD")
 
-    # 4. Détection d'ambiguïté + suggestion structurée si prompt trop vague
     is_ambiguous = len(original_words) < 7 or len(cleaned.split()) < 4
     ambiguity_reason = None
     if is_ambiguous:
@@ -200,7 +198,6 @@ def local_rule_optimizer(safe_prompt: str) -> dict:
         cleaned = f"{cleaned} (précise le contexte, les contraintes et présente la réponse sous forme de liste structurée)."
         improvements.append("Structuration automatique d'un prompt sous-spécifié")
 
-    # 5. Classification FinOps
     lower = cleaned.lower()
     if any(k in lower for k in ["architecture", "audit", "stratégie", "complexe", "optimisation", "sécurité"]):
         complexity = "high"
@@ -243,7 +240,6 @@ async def optimize_prompt(req: OptimizeRequest):
     safe_prompt, pii_mapping, pii_detected = anonymize_text(req.raw_prompt)
     tokens_before = count_tokens(safe_prompt)
 
-    # 1. Cache Sémantique
     query_emb = get_embedding(safe_prompt)
     if query_emb and SEMANTIC_CACHE:
         best_score = 0.0
@@ -279,7 +275,6 @@ async def optimize_prompt(req: OptimizeRequest):
                 pii_mapping=pii_mapping,
             )
 
-    # 2. Agent Optimiseur (Cloud Gemini avec bascule locale automatique)
     opt_cost = 0.0
     try:
         response = gemini_client.models.generate_content(
@@ -296,7 +291,8 @@ async def optimize_prompt(req: OptimizeRequest):
         out_tok = response.usage_metadata.candidates_token_count or 0
         in_price, out_price = MODEL_PRICING[OPTIMIZER_MODEL]
         opt_cost = (in_tok * in_price / 1_000_000) + (out_tok * out_price / 1_000_000)
-    except Exception:
+    except Exception as e:
+        print(f"ERREUR GEMINI (optimize) : {e}", flush=True)
         result_data = local_rule_optimizer(safe_prompt)
         in_price, out_price = MODEL_PRICING[OPTIMIZER_MODEL]
         opt_cost = (tokens_before * in_price / 1_000_000) + (25 * out_price / 1_000_000)
@@ -353,7 +349,8 @@ async def execute_prompt(req: ExecuteRequest):
             model=chosen_model,
             contents=safe_final_prompt,
         )
-    except Exception:
+    except Exception as e:
+        print(f"ERREUR GEMINI (execute) : {e}", flush=True)
         response = None
 
     if response is not None:
