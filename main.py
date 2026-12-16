@@ -20,18 +20,18 @@ print(f"[INIT] GEMINI_API_KEY présente : {bool(api_token)} (préfixe: {api_toke
 
 gemini_client = genai.Client(api_key=api_token)
 
-OPTIMIZER_MODEL = "gemini-2.5-flash-lite"
+OPTIMIZER_MODEL = "gemini-3.5-flash-lite"
 EMBEDDING_MODEL = "text-embedding-004"
 SIMILARITY_THRESHOLD = 0.90
 
 MODEL_PRICING = {
-    "gemini-2.5-flash-lite": (0.075, 0.30),
+    "gemini-3.5-flash-lite": (0.075, 0.30),
     "gemini-2.5-flash": (0.15, 0.60),
     "gemini-2.5-pro": (1.25, 5.00),
 }
 
 ROUTING_MATRIX = {
-    "low": "gemini-2.5-flash-lite",
+    "low": "gemini-3.5-flash-lite",
     "medium": "gemini-2.5-flash",
     "high": "gemini-2.5-pro",
 }
