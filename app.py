@@ -9,8 +9,6 @@ import streamlit as st
 API_URL = "http://127.0.0.1:8000"
 HISTORY_FILE = "history.json"
 
-# Transmet le secret Streamlit Cloud vers les variables d'environnement
-# AVANT de démarrer le sous-processus FastAPI (uvicorn)
 if "GEMINI_API_KEY" in st.secrets:
     os.environ["GEMINI_API_KEY"] = st.secrets["GEMINI_API_KEY"]
 
@@ -83,7 +81,7 @@ with st.sidebar:
         "Stratégie de routage / Modèle",
         [
             "auto",
-            "gemini-2.5-flash-lite",
+            "gemini-3.5-flash-lite",
             "gemini-2.5-flash",
             "gemini-2.5-pro",
         ],
@@ -93,7 +91,7 @@ with st.sidebar:
         index=0,
     )
     st.caption(
-        "En mode **Auto** : `LOW` → Flash-Lite | `MEDIUM` → Flash | `HIGH` → Gemini-2.5-Pro"
+        "En mode **Auto** : `LOW` → Flash-Lite (3.5) | `MEDIUM` → Flash | `HIGH` → Gemini-2.5-Pro"
     )
     st.divider()
     st.header("📊 Métriques Globales")
