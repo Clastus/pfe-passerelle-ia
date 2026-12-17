@@ -19,7 +19,7 @@ st.set_page_config(
 
 @st.cache_resource
 def start_backend():
-    """Démarre automatiquement le serveur FastAPI en arrière-plan (utile pour Streamlit Cloud)."""
+    """Démarre automatiquement le serveur FastAPI en arrière-plan (Streamlit Cloud)."""
     try:
         requests.get(f"{API_URL}/docs", timeout=1)
     except Exception:
